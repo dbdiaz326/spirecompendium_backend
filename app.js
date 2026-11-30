@@ -59,6 +59,8 @@ let heroes = [
     }
 ];
 
+let nextHeroId = 5;
+
 app.get("/api/heroes", (req,res)=>{
     res.send(heroes);
 });
@@ -77,7 +79,7 @@ app.post("/api/heroes", upload.single("img"), (req,res)=>{
     }
 
     const hero = {
-        _id:heroes.length+1,
+        _id:nextHeroId,
         name:req.body.name,
         description:req.body.description,
         emoji:req.body.emoji,
@@ -86,6 +88,48 @@ app.post("/api/heroes", upload.single("img"), (req,res)=>{
     };
 
     heroes.push(hero);
+    nextHeroId++;
+
+    res.status(200).send(hero);
+});
+
+app.put("/api/heroes/:id", upload.single("img"), (req,res)=>{
+    const hero = heroes.find((h)=>h._id===parseInt(req.params.id));
+
+    if(!hero){
+        res.status(404).send("The hero you wanted to modify is not available");
+        return;
+    }
+
+    const result = validateHero(req.body);
+
+    if(result.error){
+        res.status(400).send(result.error.details[0].message);
+        return;
+    }
+
+    hero.name = req.body.name;
+    hero.description = req.body.description;
+    hero.emoji = req.body.emoji;
+    hero.color = req.body.color;
+
+    if(req.file){
+        hero.main_image = req.file.filename;
+    }
+
+    res.status(200).send(hero);
+});
+
+app.delete("/api/heroes/:id", (req,res)=>{
+    const hero = heroes.find((h)=>h._id===parseInt(req.params.id));
+
+    if(!hero){
+        res.status(404).send("The hero you wanted to delete is not available");
+        return;
+    }
+
+    const index = heroes.indexOf(hero);
+    heroes.splice(index,1);
 
     res.status(200).send(hero);
 });
